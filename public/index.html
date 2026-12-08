@@ -168,7 +168,7 @@ input[type=text],input[type=email],input[type=date]{width:100%;min-height:44px;p
     <h2>Hoş geldin, tanışalım mı?</h2>
     <p class="lead">Adını yaz, panonun en tepesinde parıl parıl dursun.</p>
     <div style="display:grid;gap:12px;margin-top:12px">
-      <label>Sana ne diyelim? <input type="text" id="name" maxlength="30" placeholder="Örn. Esilay"></label>
+      <label>Sana ne diyelim? <input type="text" id="name" maxlength="30" placeholder="Adını yaz"></label>
       <label>Yeni yıla hangi kelimeyle başlamak istersin? <input type="text" id="word" maxlength="18" placeholder="ya da kendi kelimeni yaz" pattern="\S+" autocomplete="off"></label>
       <p class="hint" id="wordHint">Önerilerden birini seç ya da kendin yaz. Tek kelime olsun.</p>
       <div class="chips" id="wordIdeas"></div>
@@ -384,7 +384,7 @@ const THEMES={
  fisek:{t:'Havai fişek',ink:'#fffdf6',fr:'#05061a',p:'#e8e4f7',bg:XMAS_BG.fisek},
  konfeti:{t:'Yeni yıl konfetisi',ink:'#fffdf6',fr:'#0e0c1c',p:'#efe6f7',bg:XMAS_BG.konfeti}
 };
-const SAMPLE={name:'Esilay',word:'Cesaret',theme:'mantar',items:[
+const SAMPLE={name:'',word:'',theme:'mantar',items:[
  {c:'hedef',t:'Bir hackathon\'da derece almak',e:'🏆'},
  {c:'ogren',t:'Makine öğrenmesini projeyle öğrenmek',e:'🤖'},
  {c:'yer',t:'Ayder\'de yazın kamp',e:'🏔️'},
