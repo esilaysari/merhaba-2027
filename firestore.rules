@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    // Pano içeriği (yalnızca kapsülün içinde saklanır, rafta asla)
+    function validBoard(d) {
+      return d.name is string && d.name.size() <= 30
+        && d.word is string && d.word.size() <= 18
+        && d.theme is string && d.theme.size() <= 20
+        && d.items is list && d.items.size() <= 16;
+    }
+
+    function validOpenAt(t) {
+      return t is timestamp
+        && t > request.time
+        && t < request.time + duration.value(1830, 'd');
+    }
+
+    // Raf: herkese açık ama içeriksiz. Sadece ad, tema ve açılış tarihi.
+    match /raf/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner','name','theme','openAt','createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.theme is string && request.resource.data.theme.size() <= 20
+        && validOpenAt(request.resource.data.openAt);
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+      allow update: if false;
+    }
+
+    // Kapsüller: e-posta ve pano içeriği. Siteden kimse okuyamaz;
+    // yalnızca gönderici betik (yönetici yetkisiyle) okur.
+    match /kapsuller/{id} {
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner','email','sendAt','sent','createdAt','pano'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && validOpenAt(request.resource.data.sendAt)
+        && request.resource.data.sent == false
+        && validBoard(request.resource.data.pano);
+      allow read, update, delete: if false;
+    }
+  }
+}
