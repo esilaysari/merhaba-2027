@@ -635,7 +635,7 @@ async function initFb(){
   const v='10.12.2';
   for(const m of['app','auth','firestore'])await load(`https://www.gstatic.com/firebasejs/${v}/firebase-${m}-compat.js`);
   if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
-  const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();
+  const auth=firebase.auth();await new Promise(r=>{const u=auth.onAuthStateChanged(()=>{u();r()})});if(!auth.currentUser)await auth.signInAnonymously();
   fb={db:firebase.firestore(),uid:auth.currentUser.uid,F:firebase.firestore};return fb;
 }
 const snapshot=()=>({name:st.name.trim().slice(0,30),word:st.word.trim().slice(0,18),theme:st.theme,
@@ -648,14 +648,15 @@ async function save(){
   if(!$('kvkk').checked){status('E-posta onay kutusunu işaretle.',true);return}
   const[y,m,dd]=d.split('-').map(Number),when=new Date(y,m-1,dd,9,0);
   const btn=$('next');btn.disabled=true;status('Panon dürülüyor…');
-  const snap=snapshot(),entry={name:st.anon?'':snap.name,theme:snap.theme};
+  const snap=snapshot(),entry={name:st.anon?'':snap.name,theme:snap.theme};let rafErr='';
   try{
     const f=await initFb();
     if(f){
+      const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();await auth.currentUser.getIdToken();const uid=auth.currentUser.uid;
+      await f.db.collection('kapsuller').add({owner:uid,email:mail,sendAt:f.F.Timestamp.fromDate(when),sent:false,createdAt:f.F.FieldValue.serverTimestamp(),pano:snap}).catch(e=>{e.message='[kapsül] '+(e.code||'')+' '+e.message;throw e});
       if(st.shelf){
-        await f.db.collection('raf').add({...entry,owner:f.uid,openAt:f.F.Timestamp.fromDate(when),createdAt:f.F.FieldValue.serverTimestamp()});
+        try{await f.db.collection('raf').add({...entry,owner:uid,openAt:f.F.Timestamp.fromDate(when),createdAt:f.F.FieldValue.serverTimestamp()})}catch(e){console.error(e);rafErr='[raf] '+(e.code||'')+' '+e.message}
       }
-      await f.db.collection('kapsuller').add({owner:f.uid,email:mail,sendAt:f.F.Timestamp.fromDate(when),sent:false,createdAt:f.F.FieldValue.serverTimestamp(),pano:snap});
     }else if(st.shelf){
       let mine=[];try{mine=JSON.parse(localStorage.getItem(SKEY))||[]}catch(e){}
       if(!Array.isArray(mine))mine=[];
@@ -665,6 +666,7 @@ async function save(){
     persist();
     $('mail').value='';$('date').value='';$('kvkk').checked=false;[...$('presets').children].forEach(x=>x.setAttribute('aria-pressed','false'));status('');
     rollAway(when,!!f);
+    if(rafErr)status('Kapsülün kaydedildi, e-postan gelecek. Ama rulon rafa eklenemedi: '+rafErr,true);
   }catch(err){console.error(err);status('Kaydedilemedi: '+(err.message||err),true)}
   finally{btn.disabled=false}
 }
