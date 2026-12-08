@@ -1,0 +1,46 @@
+name: Zaman kapsülü e-postaları
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # her gün 06:00 UTC = 09:00 Türkiye
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Deneme modu (göndermeden listele)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write   # canlı tutma adımı için gerekli
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scripts
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --omit=dev
+      - run: node send-capsules.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+
+  # GitHub, herkese açık depolarda 60 gün işlem olmazsa zamanlanmış görevleri durdurur.
+  # Bu adım her gün görevi yeniden "etkin" yaparak sayacı sıfırlar.
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow enable kapsul.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
