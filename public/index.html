@@ -569,7 +569,7 @@ $('back').addEventListener('click',()=>go(step-1));
 $('next').addEventListener('click',()=>step<3?go(step+1):save());
 
 const pick=(el,attr,fn)=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.hasAttribute(attr)){fn(b.getAttribute(attr));renderPickers()}});
-pick($('wordIdeas'),'data-w',v=>{if(st.sample)dropSample();st.word=v;$('word').value=v;$('wordHint').style.color='';persist();renderBoard();renderList()});
+pick($('wordIdeas'),'data-w',v=>{st.word=v;$('word').value=v;$('wordHint').style.color='';persist();renderBoard();renderList()});
 $('word').addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();$('wordHint').style.color='var(--acc)'}});
 pick($('cats'),'data-c',v=>{cur=v;$('text').focus()});
 pick($('emos'),'data-e',v=>emo=v);
